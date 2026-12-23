@@ -1,6 +1,6 @@
 # contingency-procedure2dsl
 
-:jp: [日本語版 README](README.ja.md)
+:jp: [日本語版 README](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/README.ja.md)
 
 contingency-procedure2dsl reads the Method section of a behavior-analytic paper, in English or Japanese, and extracts the schedule of reinforcement, its parameters (such as the changeover delay), and details of the subjects and apparatus as structured data in the [contingency-dsl](https://github.com/OperantKit/contingency-dsl) format. Use it to build a collection of published procedures, to check that a paper's Method text matches a program, or to start an experiment configuration from a paper. It is the reverse of [contingency-dsl2procedure](https://github.com/OperantKit/contingency-dsl2procedure), which writes Method text from a schedule, within [OperantKit](https://github.com/OperantKit).
 
@@ -12,16 +12,16 @@ contingency-procedure2dsl reads the Method section of a behavior-analytic paper,
 
 ## Installation
 
-Python 3.11 or newer. The package is not on PyPI yet; install it from GitHub:
+Python 3.11 or newer. Install from PyPI. The distribution is named `operantkit-contingency-procedure2dsl`; the import name is `contingency_procedure2dsl`:
 
 ```bash
-pip install git+https://github.com/OperantKit/contingency-procedure2dsl
+pip install operantkit-contingency-procedure2dsl
 ```
 
 The rule-based extractor has no dependencies. The optional fallback that sends unreadable text to a language model needs the `llm` extra, which installs the `anthropic` client:
 
 ```bash
-pip install "contingency-procedure2dsl[llm] @ git+https://github.com/OperantKit/contingency-procedure2dsl"
+pip install "operantkit-contingency-procedure2dsl[llm]"
 ```
 
 ## Example
@@ -85,18 +85,18 @@ The language-model fallback is tested with a stand-in client, not against the li
 
 ## For contributors
 
-The round-trip tests also need contingency-dsl2procedure:
+The `test` extra also installs contingency-dsl2procedure, which the round-trip tests need:
 
 ```bash
 git clone https://github.com/OperantKit/contingency-procedure2dsl
 cd contingency-procedure2dsl
 python -m venv .venv
-.venv/bin/python -m pip install -e . pytest pytest-cov git+https://github.com/OperantKit/contingency-dsl2procedure
+.venv/bin/python -m pip install -e ".[test]"
 .venv/bin/python -m pytest -q
 ```
 
-The language-model tests use a stand-in `anthropic` module and need no API key. Every `python` block in this README and in `README.ja.md` is run by `tests/test_readme_examples.py`. Notes for AI coding agents are in [AGENTS.md](AGENTS.md).
+The language-model tests use a stand-in `anthropic` module and need no API key. Every `python` block in this README and in `README.ja.md` is run by `tests/test_readme_examples.py`. Notes for AI coding agents are in [AGENTS.md](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/AGENTS.md).
 
 ## Citation and license
 
-Cite this package with [CITATION.cff](CITATION.cff). MIT License; see [LICENSE](LICENSE).
+Cite this package with [CITATION.cff](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/CITATION.cff). MIT License; see [LICENSE](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/LICENSE).

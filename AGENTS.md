@@ -44,7 +44,7 @@ Use behavior-analytic terms: *reinforcer* (not "reward"), *discriminative stimul
 
 ## Working on this repository
 
-- Python 3.11+. Create the environment with `python -m venv .venv` and `.venv/bin/python -m pip install -e ".[test]"`. The round-trip tests also import `contingency_dsl2procedure`: install it with `.venv/bin/python -m pip install git+https://github.com/OperantKit/contingency-dsl2procedure` (or an editable checkout). Run `.venv/bin/python -m pytest -q`.
+- Python 3.11+. Create the environment with `python -m venv .venv` and `.venv/bin/python -m pip install -e ".[test]"`. The `test` extra also installs `operantkit-contingency-dsl2procedure`, which the round-trip tests import. Run `.venv/bin/python -m pytest -q`.
 - The LLM tests inject a stub `anthropic` module; no API key or network access is needed to run the suite.
 - `README.md` (English) is canonical; keep `README.ja.md` in sync in the same commit.
 - Every `python` code block in the READMEs is executed by `tests/test_readme_examples.py`.

@@ -1,6 +1,6 @@
 # contingency-procedure2dsl
 
-:gb: [English README](README.md)
+:gb: [English README](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/README.md)
 
 contingency-procedure2dsl は、行動分析学の論文の方法セクション (Method 節) を英語でも日本語でも読み、強化スケジュール、そのパラメータ (切り替え遅延など)、被験体と装置の情報を [contingency-dsl](https://github.com/OperantKit/contingency-dsl) の形式の構造化データとして取り出します。公刊された手続きを集めるとき、論文の Method 節がプログラムと一致しているかを確かめるとき、論文から実験の設定を作り始めるときに使います。[OperantKit](https://github.com/OperantKit) の中では、スケジュールから Method 節の文章を書く [contingency-dsl2procedure](https://github.com/OperantKit/contingency-dsl2procedure) の逆の働きをします。
 
@@ -12,16 +12,16 @@ contingency-procedure2dsl は、行動分析学の論文の方法セクション
 
 ## インストール
 
-Python 3.11 以上が必要です。パッケージはまだ PyPI に登録されていないので、GitHub から入れます。
+Python 3.11 以上が必要です。PyPI から入れます。配布名は `operantkit-contingency-procedure2dsl`、import 名は `contingency_procedure2dsl` です。
 
 ```bash
-pip install git+https://github.com/OperantKit/contingency-procedure2dsl
+pip install operantkit-contingency-procedure2dsl
 ```
 
 規則に基づく抽出には依存パッケージがありません。読めない文章を言語モデルに送る任意の補助機能には `llm` の追加指定が必要で、`anthropic` のクライアントが入ります。
 
 ```bash
-pip install "contingency-procedure2dsl[llm] @ git+https://github.com/OperantKit/contingency-procedure2dsl"
+pip install "operantkit-contingency-procedure2dsl[llm]"
 ```
 
 ## 例
@@ -85,18 +85,18 @@ print(extract_schedule("The procedure was similar to that of Experiment 1."))  #
 
 ## 開発に参加する人へ
 
-往復のテストには contingency-dsl2procedure も必要です。
+往復のテストに必要な contingency-dsl2procedure も、`test` の追加指定で入ります。
 
 ```bash
 git clone https://github.com/OperantKit/contingency-procedure2dsl
 cd contingency-procedure2dsl
 python -m venv .venv
-.venv/bin/python -m pip install -e . pytest pytest-cov git+https://github.com/OperantKit/contingency-dsl2procedure
+.venv/bin/python -m pip install -e ".[test]"
 .venv/bin/python -m pytest -q
 ```
 
-言語モデルのテストは代わりの `anthropic` モジュールを使うので、API キーは要りません。この README と `README.md` の `python` ブロックは、すべて `tests/test_readme_examples.py` で実行されます。AI のコーディングエージェント向けの説明は [AGENTS.md](AGENTS.md) にあります。
+言語モデルのテストは代わりの `anthropic` モジュールを使うので、API キーは要りません。この README と `README.md` の `python` ブロックは、すべて `tests/test_readme_examples.py` で実行されます。AI のコーディングエージェント向けの説明は [AGENTS.md](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/AGENTS.md) にあります。
 
 ## 引用とライセンス
 
-このパッケージを引用するときは [CITATION.cff](CITATION.cff) を使ってください。MIT License です。[LICENSE](LICENSE) を参照してください。
+このパッケージを引用するときは [CITATION.cff](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/CITATION.cff) を使ってください。MIT License です。[LICENSE](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/LICENSE) を参照してください。

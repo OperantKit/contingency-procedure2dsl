@@ -3,7 +3,7 @@ requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 [project]
-name = "contingency-procedure2dsl"
+name = "operantkit-contingency-procedure2dsl"
 dynamic = ["version"]
 description = "Extract contingency-dsl AST from academic paper Method sections (JEAB/JABA)."
 readme = "README.md"
@@ -14,7 +14,11 @@ dependencies = []
 [project.optional-dependencies]
 llm = ["anthropic>=0.40"]
 # The round-trip tests compile the extracted AST back to prose.
-test = ["pytest>=8", "pytest-cov", "contingency-dsl2procedure>=0.1.1,<0.2"]
+test = ["pytest>=8", "pytest-cov", "operantkit-contingency-dsl2procedure>=0.1.1,<0.2"]
+
+[project.urls]
+Homepage = "https://github.com/OperantKit"
+Repository = "https://github.com/OperantKit/contingency-procedure2dsl"
 
 [tool.hatch.version]
 source = "vcs"
