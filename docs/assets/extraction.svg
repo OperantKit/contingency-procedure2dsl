@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 342" role="img">
+<rect width="880" height="342" rx="12" fill="#f6f8fa"/>
+<rect x="30.0" y="28" width="496.2" height="27" rx="4" fill="#ddf4ff"/>
+<text x="32.0" y="48" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#0969da" textLength="492.2" xml:space="preserve">Four experimentally naive male Long-Evans rats</text>
+<text x="524.2" y="48" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#57606a" textLength="214.0" xml:space="preserve"> served as subjects.</text>
+<text x="32.0" y="82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#57606a" textLength="674.1" xml:space="preserve">Responses on the left and right levers were reinforced under a </text>
+<rect x="704.1" y="62" width="111.0" height="27" rx="4" fill="#dafbe1"/>
+<text x="706.1" y="82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#1a7f37" textLength="107.0" xml:space="preserve">concurrent</text>
+<rect x="30.0" y="96" width="346.4" height="27" rx="4" fill="#dafbe1"/>
+<text x="32.0" y="116" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#1a7f37" textLength="342.4" xml:space="preserve">VI 30-s VI 60-s schedule with a </text>
+<rect x="372.4" y="96" width="218.0" height="27" rx="4" fill="#fbefff"/>
+<text x="374.4" y="116" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#8250df" textLength="214.0" xml:space="preserve">2-s changeover delay</text>
+<text x="588.4" y="116" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#57606a" textLength="10.7" xml:space="preserve">.</text>
+<path d="M440 140v18m-7 -7l7 8l7 -8" stroke="#57606a" stroke-width="2" fill="none"/>
+<text x="32" y="186" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#0969da">@species(&quot;rat&quot;)</text>
+<text x="32" y="212" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#0969da">@strain(&quot;Long-Evans&quot;)</text>
+<text x="32" y="238" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#0969da">@n(4)</text>
+<text x="32" y="264" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#0969da">@history(&quot;naive&quot;)</text>
+<text x="32" y="290" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#8250df">COD = 2s</text>
+<text x="32" y="316" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#1a7f37">Conc(VI30s, VI60s)</text>
+</svg>

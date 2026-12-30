@@ -31,7 +31,7 @@ A regular expression that finds `VI 30-s` loses everything else a Method section
 
 ## Do not
 
-- Do not treat an `ExtractResult` as ground truth without looking at `confidence`, `source_text`, and `warnings`; the README lists constructs whose prose is ambiguous (deeply nested compounds, stateful components inside compounds, let-binding references).
+- Do not treat an `ExtractResult` as ground truth without looking at `confidence`, `source_text`, and `warnings`; `docs/en/coverage.md` lists constructs whose prose is ambiguous (deeply nested compounds, stateful components inside compounds, let-binding references).
 - Do not call the LLM fallback in tests or examples that must run offline; use `extract_all` / `extract_schedule`, which are deterministic and need no API key.
 - Do not import `extract_schedule_llm` from the top-level package; it lives in `contingency_procedure2dsl.extractors.llm` and requires the `llm` extra.
 - Do not hard-code an API key; the LLM path reads `ANTHROPIC_API_KEY` or an explicit `api_key=` argument.
@@ -47,4 +47,4 @@ Use behavior-analytic terms: *reinforcer* (not "reward"), *discriminative stimul
 - Python 3.11+. Create the environment with `python -m venv .venv` and `.venv/bin/python -m pip install -e ".[test]"`. The `test` extra also installs `operantkit-contingency-dsl2procedure`, which the round-trip tests import. Run `.venv/bin/python -m pytest -q`.
 - The LLM tests inject a stub `anthropic` module; no API key or network access is needed to run the suite.
 - `README.md` (English) is canonical; keep `README.ja.md` in sync in the same commit.
-- Every `python` code block in the READMEs is executed by `tests/test_readme_examples.py`.
+- Every `python` code block in the READMEs and in the `docs/` pages listed in `tests/test_readme_examples.py` is executed by that test. Details go in `docs/`, not in the README.

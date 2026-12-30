@@ -30,7 +30,9 @@ The import name is `contingency_procedure2dsl`. `extract_schedule(text)` returns
 
 ## Docs
 
-- [README](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/README.md): install, example, why not to hand-roll a regex, coverage and known limitations
+- [README](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/README.md): what it does, example, limitations
+- [Coverage](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/docs/en/coverage.md): what is read and what is not recovered
+- [Details](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/docs/en/details.md): confidence, spans, language-model fallback
 - [AGENTS.md](https://github.com/OperantKit/contingency-procedure2dsl/blob/main/AGENTS.md): when to use this package and what not to do
 
 ## Related packages

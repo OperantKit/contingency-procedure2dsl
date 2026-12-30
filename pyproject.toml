@@ -13,8 +13,14 @@ dependencies = []
 
 [project.optional-dependencies]
 llm = ["anthropic>=0.40"]
-# The round-trip tests compile the extracted AST back to prose.
-test = ["pytest>=8", "pytest-cov", "operantkit-contingency-dsl2procedure>=0.1.1,<0.2"]
+# The round-trip tests compile the extracted AST back to prose; the README
+# example prints it as schedule text.
+test = [
+  "pytest>=8",
+  "pytest-cov",
+  "operantkit-contingency-dsl2procedure>=0.1.1,<0.2",
+  "operantkit-contingency-dsl-py>=0.1.1,<0.2",
+]
 
 [project.urls]
 Homepage = "https://github.com/OperantKit"
