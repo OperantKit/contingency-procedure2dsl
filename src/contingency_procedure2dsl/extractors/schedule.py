@@ -668,7 +668,7 @@ _GONOGO_WINDOW_EN = re.compile(
     re.IGNORECASE,
 )
 _GONOGO_WINDOW_JA = re.compile(
-    r"Go\s*試行の\s*(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s*反応時間内の反応"
+    r"Go\s*試行(?:の|では)\s*(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s*の?\s*反応(?:時間|ウィンドウ)内の反応"
 )
 _GONOGO_ITI_EN = re.compile(
     r"(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s+inter-trial\s+interval\s+separated\s+successive\s+trials",
@@ -701,18 +701,83 @@ def _extract_gonogo_consequence_en(text: str) -> dict:
     return {"type": "Special", "kind": "CRF"}
 
 
-def _extract_gonogo_falseAlarm_en(text: str) -> dict:
-    m = re.search(
-        r"NoGo\s+trials\s+were\s+followed\s+by\s+a\s+"
-        r"(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s+timeout",
-        text, re.IGNORECASE,
+_OUTCOME_SCHEDULE = (
+    r"(?P<dist>[FVR])(?P<domain>[RIT])\s*(?P<value>\d+(?:\.\d+)?)"
+    r"\s*(?:-?\s*(?P<unit>s|ms|min))?"
+)
+_OUTCOME_TIMEOUT = r"(?P<value>\d+(?:\.\d+)?)\s*-?\s*(?P<unit>s|ms|min)"
+
+
+def _extract_outcome(text: str, before_en: str, before_ja: str) -> dict | None:
+    """What followed a response, from the sentence that starts with ``before_*``.
+
+    A timeout is a fixed time (``FT``), as in the DSL. ``None`` when no such
+    sentence says it.
+    """
+    for before, none, crf, timeout, schedule in (
+        (
+            before_en + r"\s+",
+            r"had\s+no\s+programmed\s+consequences",
+            r"produced\s+a\s+reinforcer\s+\(continuous\s+reinforcement\)",
+            r"were\s+followed\s+by\s+a\s+" + _OUTCOME_TIMEOUT + r"\s+timeout",
+            r"were\s+followed\s+by\s+a\s+" + _OUTCOME_SCHEDULE + r"\s+schedule",
+        ),
+        (
+            before_ja + r"\s*",
+            r"プログラムされた結果は呈示されなかった",
+            r"強化子が呈示された（連続強化）",
+            _OUTCOME_TIMEOUT + r"\s*の\s*タイムアウト",
+            _OUTCOME_SCHEDULE + r"\s*スケジュール",
+        ),
+    ):
+        if re.search(before + none, text, re.IGNORECASE):
+            return {"type": "Special", "kind": "EXT"}
+        if re.search(before + crf, text, re.IGNORECASE):
+            return {"type": "Special", "kind": "CRF"}
+        m = re.search(before + timeout, text, re.IGNORECASE)
+        if m:
+            return {
+                "type": "Atomic", "dist": "F", "domain": "T",
+                "value": float(m["value"]), "time_unit": m["unit"],
+            }
+        m = re.search(before + schedule, text, re.IGNORECASE)
+        if m:
+            ast: dict = {
+                "type": "Atomic", "dist": m["dist"].upper(),
+                "domain": m["domain"].upper(), "value": float(m["value"]),
+            }
+            if m["unit"]:
+                ast["time_unit"] = m["unit"]
+            return ast
+    return None
+
+
+def _extract_gonogo_consequence_ja(text: str) -> dict:
+    return _extract_outcome(
+        text,
+        r"(?!)",
+        _GONOGO_WINDOW_JA.pattern + r"に対して(?:は)?",
+    ) or {"type": "Special", "kind": "CRF"}
+
+
+def _extract_gonogo_errors(text: str) -> tuple[dict, dict]:
+    """``incorrect`` (a miss) and ``falseAlarm``; ``EXT`` when not stated."""
+    both = _extract_outcome(
+        text,
+        r"\bMisses\s+and\s+false\s+alarms",
+        r"誤反応（見逃し／誤警報）に対しては",
+    ) or {"type": "Special", "kind": "EXT"}
+    miss = _extract_outcome(
+        text,
+        r"(?<!No-)\bGo\s+trials\s+without\s+a\s+response(?:\s+\(misses\))?",
+        r"(?<!No)(?<!No-)Go\s*試行での無反応(?:（見逃し）)?に(?:対して)?は",
     )
-    if m:
-        return {
-            "type": "Atomic", "dist": "F", "domain": "T",
-            "value": float(m.group(1)), "time_unit": m.group(2),
-        }
-    return {"type": "Special", "kind": "EXT"}
+    false_alarm = _extract_outcome(
+        text,
+        r"\bNo-?Go\s+trials(?:\s+\(false\s+alarms\))?",
+        r"No-?Go\s*試行での反応(?:（誤警報）)?に(?:対して)?は",
+    )
+    return miss or both, false_alarm or both
 
 
 def extract_gonogo(text: str) -> ExtractResult | None:
@@ -742,12 +807,9 @@ def extract_gonogo(text: str) -> ExtractResult | None:
 
     consequence = (
         _extract_gonogo_consequence_en(text) if is_en
-        else {"type": "Special", "kind": "CRF"}
+        else _extract_gonogo_consequence_ja(text)
     )
-    false_alarm = (
-        _extract_gonogo_falseAlarm_en(text) if is_en
-        else {"type": "Special", "kind": "EXT"}
-    )
+    incorrect, false_alarm = _extract_gonogo_errors(text)
 
     ast: dict = {
         "type": "TrialBased",
@@ -755,7 +817,7 @@ def extract_gonogo(text: str) -> ExtractResult | None:
         "responseWindow": response_window,
         "responseWindowUnit": response_window_unit,
         "consequence": consequence,
-        "incorrect": {"type": "Special", "kind": "EXT"},
+        "incorrect": incorrect,
         "falseAlarm": false_alarm,
         "ITI": iti_value,
         "ITI_unit": iti_unit,
@@ -869,33 +931,9 @@ def _extract_mts_consequence_en(text: str) -> dict:
 
 
 def _extract_mts_incorrect_en(text: str) -> dict:
-    if re.search(r"\bIncorrect\s+responses\s+had\s+no\s+programmed\s+consequences\s+\(extinction\)", text):
-        return {"type": "Special", "kind": "EXT"}
-    m = re.search(
-        r"\bIncorrect\s+responses\s+were\s+followed\s+by\s+a\s+"
-        r"(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s+timeout",
-        text,
-    )
-    if m:
-        return {
-            "type": "Atomic", "dist": "F", "domain": "T",
-            "value": float(m.group(1)), "time_unit": m.group(2),
-        }
-    m2 = re.search(
-        r"\bIncorrect\s+responses\s+were\s+followed\s+by\s+a\s+"
-        r"([FVR])([RIT])\s+(\d+(?:\.\d+)?)\s*(?:-?\s*(s|ms|min))?\s+schedule",
-        text,
-    )
-    if m2:
-        ast: dict = {
-            "type": "Atomic", "dist": m2.group(1).upper(),
-            "domain": m2.group(2).upper(), "value": float(m2.group(3)),
-        }
-        unit = m2.group(4)
-        if unit:
-            ast["time_unit"] = unit
-        return ast
-    return {"type": "Special", "kind": "EXT"}
+    return _extract_outcome(
+        text, r"\bIncorrect\s+responses", r"(?!)"
+    ) or {"type": "Special", "kind": "EXT"}
 
 
 def _extract_mts_iti_en(text: str) -> tuple[float, str]:
@@ -930,18 +968,9 @@ def _extract_mts_consequence_ja(text: str) -> dict:
 
 
 def _extract_mts_incorrect_ja(text: str) -> dict:
-    if re.search(r"誤反応に対しては.*?プログラムされた結果は呈示されなかった（消去）", text):
-        return {"type": "Special", "kind": "EXT"}
-    m = re.search(
-        r"誤反応に対しては\s*(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s*の\s*タイムアウト",
-        text,
-    )
-    if m:
-        return {
-            "type": "Atomic", "dist": "F", "domain": "T",
-            "value": float(m.group(1)), "time_unit": m.group(2),
-        }
-    return {"type": "Special", "kind": "EXT"}
+    return _extract_outcome(
+        text, r"(?!)", r"誤反応に対しては"
+    ) or {"type": "Special", "kind": "EXT"}
 
 
 def _extract_mts_iti_ja(text: str) -> tuple[float, str]:
