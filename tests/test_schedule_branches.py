@@ -230,7 +230,8 @@ class TestModifierLag:
         r = extract_modifier("A Lag 4 schedule was used.")
         assert r is not None
         assert r.ast["modifier"] == "Lag"
-        assert r.ast["length"] == 4
+        assert r.ast["value"] == 4.0
+        assert r.ast["length"] == 1
 
 
 # --- aversive Escape JA -----------------------------------------------------

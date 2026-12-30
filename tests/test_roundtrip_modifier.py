@@ -1,5 +1,6 @@
 """Phase 3: Modifier + Aversive roundtrip tests."""
 
+import pytest
 from contingency_dsl2procedure import compile_method
 from contingency_procedure2dsl import extract_schedule
 
@@ -59,20 +60,15 @@ class TestPRRoundtrip:
 
 
 class TestLagRoundtrip:
-    def test_lag5_jeab(self) -> None:
-        ast = _program({"type": "Modifier", "modifier": "Lag", "length": 5})
-        prose = compile_method(ast).procedure
+    @pytest.mark.parametrize("style", ["jeab", "jaba"])
+    @pytest.mark.parametrize(("n", "length"), [(0, 1), (1, 1), (5, 1), (5, 8), (50, 8)])
+    def test_lag(self, style: str, n: int, length: int) -> None:
+        schedule = {"type": "Modifier", "modifier": "Lag",
+                    "value": float(n), "length": length}
+        prose = compile_method(_program(schedule), style=style).procedure
         r = extract_schedule(prose)
         assert r is not None
-        assert r.ast["modifier"] == "Lag"
-        assert r.ast["length"] == 5
-
-    def test_lag_jaba(self) -> None:
-        ast = _program({"type": "Modifier", "modifier": "Lag", "length": 3})
-        prose = compile_method(ast, style="jaba").procedure
-        r = extract_schedule(prose)
-        assert r is not None
-        assert r.ast["length"] == 3
+        assert r.ast == schedule
 
 
 class TestSidmanRoundtrip:

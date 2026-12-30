@@ -351,15 +351,19 @@ def extract_modifier(text: str) -> ExtractResult | None:
         return ExtractResult(ast=ast, confidence=0.80,
                              span=(pr_ja.start(), pr_ja.end()), source_text=pr_ja.group(0))
 
-    # Lag
+    # Lag: the number after "Lag" is n (``value``), the count of preceding
+    # sequences to differ from; ``length`` is the responses in one sequence.
     lag_m = re.search(
-        r"Lag\s+(\d+)\s*スケジュール|Lag\s+(\d+)\s+schedule",
+        r"Lag\s+(\d+)\s*スケジュール(?:（(\d+)反応を1系列とする）)?"
+        r"|Lag\s+(\d+)\s+schedule(?:\s+with\s+sequences\s+of\s+(\d+)\s+responses)?",
         text, re.IGNORECASE,
     )
     if lag_m:
-        length = int(lag_m.group(1) or lag_m.group(2))
+        n = lag_m.group(1) or lag_m.group(3)
+        length = lag_m.group(2) or lag_m.group(4) or 1
         return ExtractResult(
-            ast={"type": "Modifier", "modifier": "Lag", "value": 0.0, "length": length},
+            ast={"type": "Modifier", "modifier": "Lag",
+                 "value": float(n), "length": int(length)},
             confidence=0.85,
             span=(lag_m.start(), lag_m.end()), source_text=lag_m.group(0),
         )
