@@ -29,7 +29,7 @@ print(program["schedule"] == schedule.ast)  # True
 print(extract_schedule("The procedure was similar to that of Experiment 1."))  # None
 ```
 
-For this passage the schedule has confidence `0.85` and was read from characters 130–193 (`schedule.confidence`, `schedule.span`). The program dictionary follows the contingency-dsl AST schema; to print it as contingency-dsl text, pass it to `from_dict` and `format_program` from [contingency-dsl-py](https://github.com/OperantKit/contingency-dsl-py), and to run it, use [contingency-py](https://github.com/OperantKit/contingency-py).
+For this passage the schedule has confidence `0.90` and was read from characters 130–193 (`schedule.confidence`, `schedule.span`). The program dictionary follows the contingency-dsl AST schema; to print it as contingency-dsl text, pass it to `from_dict` and `format_program` from [contingency-dsl-py](https://github.com/OperantKit/contingency-dsl-py), and to run it, use [contingency-py](https://github.com/OperantKit/contingency-py).
 
 ## Optional language-model fallback
 

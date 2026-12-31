@@ -31,7 +31,7 @@ A regular expression that finds `VI 30-s` loses everything else a Method section
 
 ## Do not
 
-- Do not treat an `ExtractResult` as ground truth without looking at `confidence`, `source_text`, and `warnings`; `docs/en/coverage.md` lists constructs whose prose is ambiguous (deeply nested compounds, stateful components inside compounds, let-binding references).
+- Do not treat an `ExtractResult` as ground truth without looking at `confidence`, `source_text`, and `warnings`; `docs/en/coverage.md` lists what the prose does not carry (the names of `let` bindings).
 - Do not call the LLM fallback in tests or examples that must run offline; use `extract_all` / `extract_schedule`, which are deterministic and need no API key.
 - Do not import `extract_schedule_llm` from the top-level package; it lives in `contingency_procedure2dsl.extractors.llm` and requires the `llm` extra.
 - Do not hard-code an API key; the LLM path reads `ANTHROPIC_API_KEY` or an explicit `api_key=` argument.

@@ -25,6 +25,7 @@ from ..vocab_reverse import (
     WORD_START,
     time_unit,
 )
+from .names import read_components, read_schedule_name
 
 
 # --- Atomic ------------------------------------------------------------------
@@ -131,16 +132,49 @@ def _combinator_pattern(name: str) -> re.Pattern[str]:
     return re.compile(rf"{before}{re.escape(name)}\b", re.IGNORECASE)
 
 
+def _extract_whole_compound(text: str) -> ExtractResult | None:
+    """A combinator and a list of names, when every word of the list is understood.
+
+    The outermost combinator is the first one in the text.
+    """
+    found = sorted(
+        (m.start(), m.end(), code)
+        for full_name, code in COMBINATOR_REVERSE.items()
+        for m in _combinator_pattern(full_name).finditer(text)
+    )
+    read_to = 0
+    for start, stop, code in found:
+        if start < read_to:
+            continue  # inside the list of an outer combinator
+        end = re.compile(r"\s*(?:\bschedule\b|スケジュール)|\.(?!\d)|。").search(text, stop)
+        if end is None or end[0] in (".", "。"):
+            continue
+        read_to = end.end()
+        components = read_components(text[stop:end.start()])
+        if components and len(components) >= 2:
+            stop_mark = re.compile(r"\.(?!\d)|。").search(text, end.end())
+            sentence_end = stop_mark.start() if stop_mark else len(text)
+            return ExtractResult(
+                ast={"type": "Compound", "combinator": code, "components": components},
+                confidence=0.90,
+                span=(start, sentence_end),
+                source_text=text[start:sentence_end],
+            )
+    return None
+
+
 def extract_compound_schedule(text: str) -> ExtractResult | None:
+    whole = _extract_whole_compound(text)
+    if whole is not None:
+        return whole
     for full_name, code in COMBINATOR_REVERSE.items():
         pattern = _combinator_pattern(full_name)
         m = pattern.search(text)
         if m is None:
             continue
         after = text[m.end():]
-        sent_end = after.find(".")
-        if sent_end == -1:
-            sent_end = len(after)
+        end = re.search(r"\.(?!\d)|。", after)
+        sent_end = end.start() if end else len(after)
         fragment = after[:sent_end]
         components = _extract_components_in_fragment(fragment)
         if len(components) >= 2:
@@ -722,153 +756,6 @@ def _extract_gonogo_consequence_en(text: str) -> dict:
     ) or {"type": "Special", "kind": "CRF"}
 
 
-_TIME = r"(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)"
-_AMOUNT = r"(\d+(?:\.\d+)?)\s*(?:-?\s*(s|ms|min))?"
-_PR_STEPS = {
-    "線形": "linear", "hodos": "hodos", "指数": "exponential", "幾何": "geometric",
-}
-_PR_PARAMS = {
-    "start": "pr_start", "開始値": "pr_start",
-    "step": "pr_increment", "増分": "pr_increment",
-    "ratio": "pr_ratio", "比率": "pr_ratio",
-}
-_ATTACHED = re.compile(
-    rf"(?P<hold>(?P<h1>{_TIME})\s+limited\s+hold|リミテッドホールド\s*(?P<h2>{_TIME}))"
-    rf"|(?P<timeout>(?P<t1>{_TIME})\s+(?P<en>resetting|non-resetting)\s+timeout"
-    rf"|(?P<ja>反応で再開する|反応で再開しない)タイムアウト\s*(?P<t2>{_TIME}))"
-    r"|(?P<n1>\d+(?:\.\d+)?)\s+(?P<u1>\w+?)s?\s+removed\s+per\s+response"
-    r"|各反応で(?P<n2>\d+(?:\.\d+)?)(?P<u2>\w+?)を除去",
-    re.IGNORECASE,
-)
-
-
-def _read_schedule_name(name: str) -> dict | None:
-    """Read the name of one schedule inside a sentence, such as ``DRL 5-s``.
-
-    ``None`` when the whole name is not understood.
-    """
-    name = name.strip(" 、,")
-    # What is attached to the schedule is the last pair of parentheses.
-    m = re.fullmatch(r"(.+?)\s*(?:\(([^()]+)\)|（([^（）]+)）)", name)
-    if m:
-        attached = _read_attached(m[2] or m[3])
-        if attached:
-            inner = _read_schedule_name(m[1])
-            return {**inner, **attached} if inner else None
-
-    m = re.fullmatch(rf"([FVR])([RIT])\s*{_AMOUNT}", name, re.IGNORECASE)
-    if m:
-        ast: dict = {
-            "type": "Atomic", "dist": m[1].upper(), "domain": m[2].upper(),
-            "value": float(m[3]),
-        }
-        return {**ast, "time_unit": m[4]} if m[4] else ast
-
-    m = re.fullmatch(rf"(DR[LHO])\s*{_AMOUNT}", name, re.IGNORECASE)
-    if m:
-        ast = {"type": "Modifier", "modifier": m[1].upper(), "value": float(m[2])}
-        return {**ast, "time_unit": m[3]} if m[3] else ast
-
-    m = re.fullmatch(
-        r"(?:(\w+)\s+progressive-ratio|(\w+?)漸進比率)(?:\s*\(([^()]+)\))?",
-        name, re.IGNORECASE,
-    )
-    if m:
-        step = (m[1] or m[2]).lower()
-        ast = {"type": "Modifier", "modifier": "PR", "pr_step": _PR_STEPS.get(step, step)}
-        for part in (m[3] or "").split(","):
-            key, _, value = part.partition("=")
-            if key.strip() in _PR_PARAMS:
-                ast[_PR_PARAMS[key.strip()]] = float(value)
-        return ast
-
-    m = re.fullmatch(
-        r"Lag\s+(\d+)(?:\s*[(（](?:sequences\s+of\s+)?(\d+)"
-        r"(?:\s+responses|反応を1系列とする)[)）])?",
-        name, re.IGNORECASE,
-    )
-    if m:
-        return {
-            "type": "Modifier", "modifier": "Lag",
-            "value": float(m[1]), "length": int(m[2] or 1),
-        }
-
-    m = re.fullmatch(
-        r"(?:second-order\s+|二次)(.+?)\s*[(（](.+):(?:brief\s+stimulus|簡略刺激)[)）]",
-        name, re.IGNORECASE,
-    )
-    if m:
-        overall, unit = _read_schedule_name(m[1]), _read_schedule_name(m[2])
-        if overall and unit:
-            return {"type": "SecondOrder", "overall": overall, "unit": unit}
-        return None
-
-    m = re.fullmatch(
-        r"(?:repeated\s+|反復)(.+?)\s*[(（](\d+)(?:\s+repetitions?|回)[)）]",
-        name, re.IGNORECASE,
-    )
-    if m:
-        inner = _read_schedule_name(m[1])
-        if inner is None:
-            return None
-        return {
-            "type": "Modifier", "modifier": "Repeat", "value": int(m[2]), "inner": inner,
-        }
-
-    m = re.fullmatch(
-        r"percentile\s+\((?P<t1>\w+)\s+at\s+or\s+(?P<d1>below|above)\s+the\s+"
-        r"(?P<r1>\d+(?:\.\d+)?)(?:st|nd|rd|th)\s+percentile(?:,\s*window=(?P<w1>\d+))?\)"
-        r"|パーセンタイル（(?P<t2>\w+)の第(?P<r2>\d+(?:\.\d+)?)百分位(?P<d2>以下|以上)"
-        r"(?:、ウィンドウ=(?P<w2>\d+))?）",
-        name, re.IGNORECASE,
-    )
-    if m:
-        ast = {
-            "type": "Modifier", "modifier": "Pctl",
-            "pctl_target": m["t1"] or m["t2"],
-            "pctl_rank": float(m["r1"] or m["r2"]),
-            "pctl_dir": (
-                "below" if (m["d1"] or m["d2"]).lower() in ("below", "以下") else "above"
-            ),
-        }
-        window = m["w1"] or m["w2"]
-        return {**ast, "pctl_window": int(window)} if window else ast
-
-    kind = {
-        "continuous reinforcement": "CRF", "連続強化": "CRF",
-        "extinction": "EXT", "消去": "EXT",
-    }.get(name.lower())
-    return {"type": "Special", "kind": kind} if kind else None
-
-
-def _read_attached(text: str) -> dict | None:
-    """A limited hold, a timeout and a response cost, or ``None`` for other text."""
-    out: dict = {}
-    for part in re.split(r"、|,\s*", text):
-        m = _ATTACHED.fullmatch(part.strip())
-        if m is None:
-            return None
-        if m["hold"]:
-            value, unit = re.fullmatch(_TIME, m["h1"] or m["h2"]).groups()
-            out["limitedHold"] = float(value)
-            out["limitedHoldUnit"] = unit
-        elif m["timeout"]:
-            value, unit = re.fullmatch(_TIME, m["t1"] or m["t2"]).groups()
-            out["timeout"] = {
-                "duration": float(value),
-                "durationUnit": unit,
-                "resetOnResponse": (m["en"] or m["ja"]).lower()
-                in ("resetting", "反応で再開する"),
-            }
-        else:
-            unit = m["u1"] or m["u2"]
-            out["responseCost"] = {
-                "amount": float(m["n1"] or m["n2"]),
-                "unit": {"トークン": "token", "ポイント": "point"}.get(unit, unit.lower()),
-            }
-    return out
-
-
 _OUTCOME_TIMEOUT = r"(?P<value>\d+(?:\.\d+)?)\s*-?\s*(?P<unit>s|ms|min)"
 
 
@@ -906,7 +793,7 @@ def _extract_outcome(text: str, before_en: str, before_ja: str) -> dict | None:
                 "value": float(m["value"]), "time_unit": m["unit"],
             }
         m = re.search(before + schedule, text, re.IGNORECASE)
-        ast = _read_schedule_name(m["name"]) if m else None
+        ast = read_schedule_name(m["name"]) if m else None
         if ast is not None:
             return ast
     return None

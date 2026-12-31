@@ -17,10 +17,6 @@
 
 ## What does not come back
 
-A schedule can be recovered only when the prose states it. These constructs are written ambiguously or incompletely by contingency-dsl2procedure, so they are not recovered:
+A schedule can be recovered only when the prose states it. This construct is not in the text that contingency-dsl2procedure writes, so it is not recovered:
 
-- Compound schedules with a DRL, DRH, DRO, progressive-ratio, lag, percentile, repeated or second-order component: the prose names the component, but only the interval, ratio, time, extinction and continuous-reinforcement schedules in it are read.
-- Compound schedules with a stateful component (for example `Mult(Interlocking, EXT)`): the stateful component is missing from the prose.
-- Compound schedules where one component is an aversive procedure or a name bound with `let`: the component is missing from the prose.
-- Compounds nested three or more levels deep: the flattened prose is ambiguous and is read back as one flat compound.
 - References to `let` bindings (`let av = Sidman(...); Chain(FR 10, av)`): the prose writes the bound schedule out, so the name is lost.

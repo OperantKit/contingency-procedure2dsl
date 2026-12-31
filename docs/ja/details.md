@@ -29,7 +29,7 @@ print(program["schedule"] == schedule.ast)  # True
 print(extract_schedule("The procedure was similar to that of Experiment 1."))  # None
 ```
 
-この一節では、スケジュールの確信度は `0.85` で、130〜193 文字目から読み取られています (`schedule.confidence`、`schedule.span`)。program の辞書は contingency-dsl の AST スキーマに従います。contingency-dsl のテキストとして出力するには [contingency-dsl-py](https://github.com/OperantKit/contingency-dsl-py) の `from_dict` と `format_program` に渡し、実行するには [contingency-py](https://github.com/OperantKit/contingency-py) を使います。
+この一節では、スケジュールの確信度は `0.90` で、130〜193 文字目から読み取られています (`schedule.confidence`、`schedule.span`)。program の辞書は contingency-dsl の AST スキーマに従います。contingency-dsl のテキストとして出力するには [contingency-dsl-py](https://github.com/OperantKit/contingency-dsl-py) の `from_dict` と `format_program` に渡し、実行するには [contingency-py](https://github.com/OperantKit/contingency-py) を使います。
 
 ## 任意の言語モデルによる補助
 

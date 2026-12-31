@@ -58,7 +58,7 @@ It reads Japanese too, as in 「並立 VI 30-s VI 60-s スケジュール」. A 
 
 - **A high confidence can still be wrong.** Compare `source_text` with the original.
 - Some wordings are not read. A DRL written out in full without its abbreviation, as in "differential-reinforcement-of-low-rate 10-s", gives no expression.
-- What the text does not say cannot be recovered. Compounds nested three or more levels deep come back flat.
+- What the text does not say cannot be recovered. When the text does not mark where an inner compound ends, as in "concurrent chained FR 5 FI 10-s VI 30-s", the schedule comes back flat.
 
 ## More
 
