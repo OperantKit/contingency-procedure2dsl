@@ -15,15 +15,26 @@ import re
 from ..result import ExtractResult
 from ..vocab_reverse import (
     ABBREV_PATTERN,
+    AMOUNT,
     COMBINATOR_REVERSE,
     DISTRIBUTION_REVERSE,
     DOMAIN_REVERSE,
     FULL_NAME_PATTERN,
     SPECIAL_REVERSE,
+    TIME_UNIT,
+    WORD_START,
+    time_unit,
 )
 
 
 # --- Atomic ------------------------------------------------------------------
+
+def _unit_of(domain: str, written: str | None) -> str | None:
+    """Return the DSL unit of an atomic schedule; a ratio counts responses."""
+    if domain == "R":
+        return None
+    return time_unit(written) if written else "s"
+
 
 def extract_atomic_schedules(text: str) -> list[ExtractResult]:
     """Extract all atomic schedule mentions from text."""
@@ -33,15 +44,15 @@ def extract_atomic_schedules(text: str) -> list[ExtractResult]:
         dist = m.group(1).upper()
         domain = m.group(2).upper()
         value = float(m.group(3))
-        time_unit = m.group(4) or ("s" if domain in ("I", "T") else None)
+        unit = _unit_of(domain, m.group(4))
         ast: dict = {
             "type": "Atomic",
             "dist": dist,
             "domain": domain,
             "value": value,
         }
-        if time_unit:
-            ast["time_unit"] = time_unit
+        if unit:
+            ast["time_unit"] = unit
         results.append(ExtractResult(
             ast=ast,
             confidence=0.95,
@@ -57,15 +68,15 @@ def extract_atomic_schedules(text: str) -> list[ExtractResult]:
         if dist is None or domain is None:
             continue
         value = float(m.group(3))
-        time_unit = m.group(4) or ("s" if domain in ("I", "T") else None)
+        unit = _unit_of(domain, m.group(4))
         ast = {
             "type": "Atomic",
             "dist": dist,
             "domain": domain,
             "value": value,
         }
-        if time_unit:
-            ast["time_unit"] = time_unit
+        if unit:
+            ast["time_unit"] = unit
         if not any(r.span[0] <= m.start() < r.span[1] for r in results):
             results.append(ExtractResult(
                 ast=ast,
@@ -109,9 +120,20 @@ def _extract_components_in_fragment(fragment: str) -> list[tuple[int, dict]]:
     return components
 
 
+def _combinator_pattern(name: str) -> re.Pattern[str]:
+    """Match a combinator as a word of its own.
+
+    Japanese puts no space between a particle and the name ("反応は並立 VI
+    30-s"), so before a Japanese name only kanji and katakana count as part of
+    a longer word.
+    """
+    before = r"\b" if name.isascii() else r"(?<![A-Za-z0-9_一-鿿々ァ-ヺー])"
+    return re.compile(rf"{before}{re.escape(name)}\b", re.IGNORECASE)
+
+
 def extract_compound_schedule(text: str) -> ExtractResult | None:
     for full_name, code in COMBINATOR_REVERSE.items():
-        pattern = re.compile(rf"\b{re.escape(full_name)}\b", re.IGNORECASE)
+        pattern = _combinator_pattern(full_name)
         m = pattern.search(text)
         if m is None:
             continue
@@ -138,19 +160,19 @@ def extract_compound_schedule(text: str) -> ExtractResult | None:
 # --- Leaf properties: LH / Timeout / ResponseCost ---------------------------
 
 _LH_EN = re.compile(
-    r"with\s+a\s+(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s+limited\s+hold",
+    rf"with\s+a\s+(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})\s+limited\s+hold",
     re.IGNORECASE,
 )
 _LH_JA = re.compile(
-    r"(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)のリミテッドホールド",
+    rf"(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})のリミテッドホールド",
 )
 _TO_EN = re.compile(
-    r"with\s+a\s+(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s+"
+    rf"with\s+a\s+(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})\s+"
     r"(resetting|non-resetting)\s+timeout",
     re.IGNORECASE,
 )
 _TO_JA = re.compile(
-    r"(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)のタイムアウト（(反応で再開する|反応で再開しない)）",
+    rf"(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})のタイムアウト（(反応で再開する|反応で再開しない)）",
 )
 _RC_EN = re.compile(
     r"with\s+each\s+target\s+response\s+removing\s+(\d+(?:\.\d+)?)\s+(\w+?)s?\b",
@@ -172,7 +194,7 @@ def extract_limited_hold(text: str) -> ExtractResult | None:
     if m is None:
         return None
     value = float(m.group(1))
-    unit = m.group(2)
+    unit = time_unit(m.group(2))
 
     before = text[:m.start()]
     atomics = extract_atomic_schedules(before)
@@ -211,7 +233,7 @@ def attach_leaf_properties(primary: dict, text: str) -> dict:
     lh = _LH_EN.search(text) or _LH_JA.search(text)
     if lh and "limitedHold" not in out:
         out["limitedHold"] = float(lh.group(1))
-        out["limitedHoldUnit"] = lh.group(2)
+        out["limitedHoldUnit"] = time_unit(lh.group(2))
 
     to = _TO_EN.search(text)
     to_ja = _TO_JA.search(text)
@@ -219,14 +241,14 @@ def attach_leaf_properties(primary: dict, text: str) -> dict:
         mode = to.group(3).lower()
         out["timeout"] = {
             "duration": float(to.group(1)),
-            "durationUnit": to.group(2),
+            "durationUnit": time_unit(to.group(2)),
             "resetOnResponse": (mode == "resetting"),
         }
     elif to_ja and "timeout" not in out:
         reset_ja = to_ja.group(3)
         out["timeout"] = {
             "duration": float(to_ja.group(1)),
-            "durationUnit": to_ja.group(2),
+            "durationUnit": time_unit(to_ja.group(2)),
             "resetOnResponse": (reset_ja == "反応で再開する"),
         }
 
@@ -255,7 +277,7 @@ def extract_second_order(text: str) -> ExtractResult | None:
 
     after = text[is_so.start():]
     abbrev_matches = list(re.finditer(
-        r"\(?([A-Z]{2})\)?\s+(\d+(?:\.\d+)?)\s*(?:-?\s*(s|ms|min)\b)?",
+        rf"\(?([A-Z]{{2}})\)?\s+{AMOUNT}",
         after,
     ))
     if len(abbrev_matches) < 2:
@@ -268,10 +290,8 @@ def extract_second_order(text: str) -> ExtractResult | None:
     def _parse_abbrev(abbrev: str, val: float, unit: str | None) -> dict:
         dist, domain = abbrev[0], abbrev[1]
         node: dict = {"type": "Atomic", "dist": dist, "domain": domain, "value": val}
-        if unit:
-            node["time_unit"] = unit
-        elif domain in ("I", "T"):
-            node["time_unit"] = "s"
+        if (node_unit := _unit_of(domain, unit)) is not None:
+            node["time_unit"] = node_unit
         return node
 
     return ExtractResult(
@@ -288,16 +308,33 @@ def extract_second_order(text: str) -> ExtractResult | None:
 
 # --- Modifier: DR / PR / Lag / Pctl -----------------------------------------
 
+_DR_ABBREV = re.compile(rf"{WORD_START}(DR[LHO])\s*{AMOUNT}")
+
+
+def extract_abbreviated_modifiers(text: str) -> list[ExtractResult]:
+    """Extract DRL, DRH and DRO given by the abbreviation alone (``DRL 10-s``)."""
+    results: list[ExtractResult] = []
+    for m in _DR_ABBREV.finditer(text):
+        ast: dict = {"type": "Modifier", "modifier": m.group(1), "value": float(m.group(2))}
+        if m.group(3):
+            ast["time_unit"] = time_unit(m.group(3))
+        results.append(ExtractResult(
+            ast=ast, confidence=0.85,
+            span=(m.start(), m.end()), source_text=m.group(0),
+        ))
+    return results
+
+
 def extract_modifier(text: str) -> ExtractResult | None:
     dr_en = re.search(
         r"differential-reinforcement-of-(\w+)-(?:rate|behavior)\s+\((\w+)\)\s+"
-        r"(\d+(?:\.\d+)?)\s*(?:-?\s*(s|ms|min)\b)?",
+        rf"{AMOUNT}",
         text, re.IGNORECASE,
     )
     if dr_en:
         modifier = dr_en.group(2).upper()
         value = float(dr_en.group(3))
-        unit = dr_en.group(4)
+        unit = dr_en.group(4) and time_unit(dr_en.group(4))
         ast: dict = {"type": "Modifier", "modifier": modifier, "value": value}
         if unit:
             ast["time_unit"] = unit
@@ -306,13 +343,13 @@ def extract_modifier(text: str) -> ExtractResult | None:
 
     dr_ja = re.search(
         r"(低反応率分化強化|高反応率分化強化|他行動分化強化)\s+\((\w+)\)\s+"
-        r"(\d+(?:\.\d+)?)\s*(?:-?\s*(s|ms|min)\b)?",
+        rf"{AMOUNT}",
         text,
     )
     if dr_ja:
         modifier = dr_ja.group(2).upper()
         value = float(dr_ja.group(3))
-        unit = dr_ja.group(4)
+        unit = dr_ja.group(4) and time_unit(dr_ja.group(4))
         ast = {"type": "Modifier", "modifier": modifier, "value": value}
         if unit:
             ast["time_unit"] = unit

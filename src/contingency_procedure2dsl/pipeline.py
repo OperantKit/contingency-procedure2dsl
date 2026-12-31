@@ -19,6 +19,7 @@ from .extractors.params import extract_params
 from .extractors.respondent import extract_respondent
 from .extractors.schedule import (
     attach_leaf_properties,
+    extract_abbreviated_modifiers,
     extract_adjusting,
     extract_atomic_schedules,
     extract_aversive,
@@ -45,7 +46,7 @@ def extract_all(text: str) -> ExtractionReport:
       5. Aversive (Sidman/DiscrimAv)
       6. Overlay (punishment superimposed on baseline)
       7. Compound (combinator + multiple atomics)
-      8. Atomic (single schedule)
+      8. Atomic (single schedule), then DRL/DRH/DRO by abbreviation alone
       9. Special (EXT, CRF)
 
     After picking a primary, ``attach_leaf_properties`` overlays any
@@ -99,6 +100,7 @@ def extract_all(text: str) -> ExtractionReport:
     if not schedules:
         atomics = extract_atomic_schedules(text)
         schedules.extend(atomics)
+        schedules.extend(extract_abbreviated_modifiers(text))
 
     special = extract_special_schedule(text)
     if special is not None and not schedules:

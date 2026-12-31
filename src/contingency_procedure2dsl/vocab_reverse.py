@@ -47,12 +47,35 @@ SPECIAL_REVERSE: dict[str, str] = {
     "crf": "CRF", "ext": "EXT",
 }
 
+# --- Time units ---
+
+_TIME_UNIT_REVERSE: dict[str, str] = {
+    "milliseconds": "ms", "millisecond": "ms", "msec": "ms", "ms": "ms", "ミリ秒": "ms",
+    "seconds": "s", "second": "s", "secs": "s", "sec": "s", "s": "s", "秒": "s",
+    "minutes": "min", "minute": "min", "mins": "min", "min": "min", "分": "min",
+}
+TIME_UNIT = "|".join(sorted(_TIME_UNIT_REVERSE, key=len, reverse=True))
+
+# Word boundaries against Latin letters and digits only. ``\b`` finds none
+# between a Latin letter and kana or kanji, which Japanese prose writes without
+# a space ("反応をFI 60-sスケジュール").
+WORD_START = r"(?<![A-Za-z0-9_])"
+# Keeps the `s` of `schedule` from being read as a unit, and `second-order`.
+UNIT_END = r"(?![A-Za-z0-9_]|-order)"
+
+# A number and, in the second group, the unit if there is one.
+AMOUNT = rf"(\d+(?:\.\d+)?)(?:\s*-?\s*({TIME_UNIT}){UNIT_END})?"
+
+
+def time_unit(written: str) -> str:
+    """Return the DSL unit (``ms``, ``s``, ``min``) of a unit as written."""
+    return _TIME_UNIT_REVERSE[written.lower()]
+
+
 # --- Abbreviation pattern ---
-# Matches: FR5, VI 30-s, VR 20, FI30s, VI30-s, etc.
-# The trailing \b on the time unit prevents the `s` in words like `schedule`
-# or `second` from being captured (ratios must never acquire a time_unit).
+# Matches: FR5, VI 30-s, VR 20, FI30s, VI30-s, VI 2 minutes, FI 60 秒, etc.
 ABBREV_PATTERN = re.compile(
-    r"\b([FVR])([RIT])\s*(\d+(?:\.\d+)?)\s*(?:-?\s*(s|ms|min)\b)?",
+    rf"{WORD_START}([FVR])([RIT])\s*{AMOUNT}",
     re.IGNORECASE,
 )
 
@@ -62,34 +85,34 @@ _dist_names = "|".join(re.escape(k) for k in DISTRIBUTION_REVERSE)
 _domain_names = "|".join(re.escape(k) for k in DOMAIN_REVERSE)
 FULL_NAME_PATTERN = re.compile(
     rf"({_dist_names})[\-\s]*({_domain_names})"
-    rf"\s*(?:\([A-Z]{{2}}\))?\s*(\d+(?:\.\d+)?)\s*(?:-?\s*(s|ms|min)\b)?",
+    rf"\s*(?:\([A-Z]{{2}}\))?\s*{AMOUNT}",
     re.IGNORECASE,
 )
 
 # --- Parameter patterns ---
 PARAM_PATTERNS: dict[str, re.Pattern] = {
     "COD": re.compile(
-        r"(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s+changeover\s+delay"
-        r"|切替遅延\s*(?:が|は|の)?\s*(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)"
-        r"|(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s*の?\s*切替遅延",
+        rf"(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})\s+changeover\s+delay"
+        rf"|切替遅延\s*(?:が|は|の)?\s*(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})"
+        rf"|(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})\s*の?\s*切替遅延",
         re.IGNORECASE,
     ),
     "LH": re.compile(
-        r"(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s+limited\s+hold"
-        r"|リミテッドホールド\s*(?:が|は|の)?\s*(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)"
-        r"|(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s*の?\s*リミテッドホールド",
+        rf"(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})\s+limited\s+hold"
+        rf"|リミテッドホールド\s*(?:が|は|の)?\s*(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})"
+        rf"|(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})\s*の?\s*リミテッドホールド",
         re.IGNORECASE,
     ),
     "BO": re.compile(
-        r"(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s+blackout"
-        r"|ブラックアウト\s*(?:が|は|の)?\s*(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)"
-        r"|(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s*の?\s*ブラックアウト",
+        rf"(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})\s+blackout"
+        rf"|ブラックアウト\s*(?:が|は|の)?\s*(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})"
+        rf"|(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})\s*の?\s*ブラックアウト",
         re.IGNORECASE,
     ),
     "RD": re.compile(
-        r"(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s+delay\s+was\s+imposed\b"
-        r"|(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s+(?:reinforcement\s+)?delay\b"
-        r"|(\d+(?:\.\d+)?)\s*-?\s*(s|ms|min)\s*の?\s*(?:強化)?遅延\s*(?:が|を)",
+        rf"(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})\s+delay\s+was\s+imposed\b"
+        rf"|(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})\s+(?:reinforcement\s+)?delay\b"
+        rf"|(\d+(?:\.\d+)?)\s*-?\s*({TIME_UNIT})\s*の?\s*(?:強化)?遅延\s*(?:が|を)",
         re.IGNORECASE,
     ),
 }

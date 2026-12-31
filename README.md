@@ -56,8 +56,8 @@ It reads Japanese too, as in 「並立 VI 30-s VI 60-s スケジュール」. A 
 
 ## Read it against the paper
 
-- **A high confidence can still be wrong.** When a Japanese kana comes right before 「並立」 (concurrent), as in 「反応は並立 VI 30-s VI 60-s スケジュールに…」, it takes only `VI 30-s`. With a comma, 「反応は、並立…」, it reads the whole schedule. Compare `source_text` with the original.
-- Some wordings are not read. Japanese 「FI 60 秒」 and an English DRL given only by its abbreviation, as in "a DRL 10-s schedule", give no expression.
+- **A high confidence can still be wrong.** Compare `source_text` with the original.
+- Some wordings are not read. A DRL written out in full without its abbreviation, as in "differential-reinforcement-of-low-rate 10-s", gives no expression.
 - What the text does not say cannot be recovered. Compounds nested three or more levels deep come back flat.
 
 ## More

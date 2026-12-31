@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..result import ExtractResult
-from ..vocab_reverse import FRCO_PATTERN, PARAM_PATTERNS
+from ..vocab_reverse import FRCO_PATTERN, PARAM_PATTERNS, time_unit
 
 
 def extract_params(text: str) -> list[ExtractResult]:
@@ -24,7 +24,7 @@ def extract_params(text: str) -> list[ExtractResult]:
                     "type": "ParamDecl",
                     "name": param_name,
                     "value": float(value),
-                    "time_unit": unit or "s",
+                    "time_unit": time_unit(unit) if unit else "s",
                 },
                 confidence=0.90,
                 span=(m.start(), m.end()),
