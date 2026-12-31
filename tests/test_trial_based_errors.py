@@ -71,3 +71,39 @@ def test_a_correct_withhold_is_not_read_as_a_miss(text: str, nogo: str) -> None:
     assert result is not None
     assert result.ast["incorrect"] == {"type": "Special", "kind": "EXT"}
     assert result.ast["falseAlarm"]["value"] == 10.0
+
+
+NAMED = [
+    "DRL5s", "DRH5s", "DRO 500-ms", "DRL 2.5s LH2s",
+    "PR(linear, start=1, increment=2)", "PR(hodos)", "PR(exponential)",
+    "PR(geometric, start=1, ratio=1.5)", "PR 5",
+    "FR2(FI5s)", "FI 30-s(FR 5)", "FR2(FI5s) LH3s",
+    "Lag 5", "Lag(5, length=4)",
+    "Pctl(IRT, 50, window=20)", "Pctl(latency, 25, dir=above)",
+    "Repeat(3, FR10)", "Repeat(3, DRL5s)", "Repeat(2, FR2(FI5s))",
+    "VI30s LH5s", "FR5 LH 1.5min", "CRF LH5s", "EXT LH5s", "FT5s LH2s",
+    "VI30s TO(duration=10s, reset_on_response=true)",
+    "VI30s LH5s TO(duration=10s, reset_on_response=false)",
+    'VI30s ResponseCost(amount=2, unit="token")',
+    'VI30s ResponseCost(amount=1, unit="point")',
+]
+TRIALS = [
+    "MTS(comparisons=3, consequence={0}, incorrect=EXT, ITI=5s)",
+    "MTS(comparisons=3, consequence=CRF, incorrect={0}, ITI=5s)",
+    "GoNoGo(responseWindow=5s, consequence={0}, incorrect=EXT, ITI=5s)",
+    "GoNoGo(responseWindow=5s, consequence=CRF, incorrect={0}, ITI=5s)",
+    "GoNoGo(responseWindow=5s, consequence=EXT, incorrect=FT3s, falseAlarm={0}, ITI=5s)",
+    "MTS(comparisons=3, consequence={0}, incorrect=CRF, ITI=5s) LH9s",
+]
+
+
+@pytest.mark.parametrize("style", ["jeab", "jaba"])
+@pytest.mark.parametrize("trials", TRIALS)
+@pytest.mark.parametrize("schedule", NAMED)
+def test_a_named_schedule_round_trip(schedule: str, trials: str, style: str) -> None:
+    ast = to_dict(parse(trials.format(schedule)))["schedule"]
+    result = extract_schedule(
+        compile_method({"type": "Program", "schedule": ast}, style=style).procedure
+    )
+    assert result is not None
+    assert result.ast == ast
